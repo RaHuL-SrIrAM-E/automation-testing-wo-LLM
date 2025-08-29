@@ -1,0 +1,56 @@
+    # Response Validation
+    Then status {{ status_code | default(200) }}
+    
+    {% if response_time_ms %}
+    And assert responseTime < {{ response_time_ms.replace('<', '') }}
+    {% endif %}
+    
+    {% if response_body %}
+    {% if required_fields %}
+    # Required Fields Validation
+    {% for field in required_fields %}
+    And match response.{{ field }} == '#present'
+    {% endfor %}
+    {% endif %}
+    
+    {% if field_validations %}
+    # Field Value Validations
+    {% for field, expected_value in field_validations.items() %}
+    {% if expected_value is string and expected_value.startswith('match_pattern:') %}
+    And match response.{{ field }} == '#regex {{ expected_value.replace("match_pattern:", "") }}'
+    {% elif expected_value is string and expected_value.startswith('#') %}
+    And match response.{{ field }} == '{{ expected_value }}'
+    {% elif expected_value is string and expected_value.startswith('{{') and expected_value.endswith('}}') %}
+    And match response.{{ field }} == {{ expected_value }}
+    {% else %}
+    And match response.{{ field }} == {{ expected_value | tojson }}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    
+    {% if array_validations %}
+    # Array Validations
+    {% for field, validation in array_validations.items() %}
+    {% if validation.type == 'length' %}
+    And match response.{{ field }} == '#array'
+    And match response.{{ field }}.length == {{ validation.value }}
+    {% elif validation.type == 'contains' %}
+    And match response.{{ field }} contains {{ validation.value | tojson }}
+    {% elif validation.type == 'each' %}
+    And match each response.{{ field }} == {{ validation.value | tojson }}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    
+    {% if schema_validation %}
+    # Schema Validation
+    And match response == {{ schema_validation | tojson }}
+    {% endif %}
+    {% endif %}
+    
+    {% if custom_validations %}
+    # Custom Validations
+    {% for validation in custom_validations %}
+    {{ validation }}
+    {% endfor %}
+    {% endif %}

@@ -1,0 +1,38 @@
+  Background:
+    # Base Configuration
+    * url '{{ base_config.base_url }}'
+    * configure connectTimeout = {{ base_config.timeout | default(30000) }}
+    * configure readTimeout = {{ base_config.timeout | default(30000) }}
+    
+    # Authentication Setup
+    {% if base_config.auth %}
+    {% for auth_statement in auth_setup %}
+    {{ auth_statement }}
+    {% endfor %}
+    {% endif %}
+    
+    # Global Variables
+    {% for key, value in global_variables.items() %}
+    * def {{ key }} = '{{ value }}'
+    {% endfor %}
+    
+    # Custom Functions
+    {% if custom_functions %}
+    {% for function in custom_functions %}
+    {{ function }}
+    {% endfor %}
+    {% endif %}
+    
+    # Test Data Setup
+    {% if test_data %}
+    {% for data_item in test_data %}
+    * def {{ data_item.name }} = {{ data_item.value | tojson }}
+    {% endfor %}
+    {% endif %}
+    
+    # Common Headers
+    {% if common_headers %}
+    {% for header_key, header_value in common_headers.items() %}
+    * header {{ header_key }} = '{{ header_value }}'
+    {% endfor %}
+    {% endif %}

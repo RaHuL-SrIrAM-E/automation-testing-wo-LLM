@@ -1,0 +1,22 @@
+{
+  "report_metadata": {
+    "generated_at": "2025-08-27T21:12:57.375139",
+    "format": "json",
+    "version": "1.0"
+  },
+  "summary": {
+    "total_tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "success_rate": 0.0,
+    "total_time": 0.0,
+    "avg_time": 0.0
+  },
+  "generation_stats": {
+    "total_files": 2,
+    "total_scenarios": 2,
+    "total_steps": 5,
+    "errors": []
+  },
+  "execution_results": []
+}

@@ -1,0 +1,29 @@
+karate:
+  java_home: "/usr/lib/jvm/java-11-openjdk"
+  maven_cmd: "mvn test"
+  test_timeout: 300
+  parallel_execution: true
+  max_threads: 3
+
+templates:
+  feature_template: "feature_template.j2"
+  scenario_template: "scenario_template.j2"
+  background_template: "background_template.j2"
+  validation_template: "validation_template.j2"
+  custom_templates_dir: "templates/custom"
+
+execution:
+  output_dir: "outputs/generated_tests"
+  reports_dir: "outputs/reports"
+  cleanup_after_test: true
+  preserve_generated_files: false
+
+validation:
+  strict_mode: true
+  validate_json_schema: true
+  check_endpoint_accessibility: false
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/generator.log"

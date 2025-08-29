@@ -1,0 +1,62 @@
+  Scenario: {{ scenario.name }}
+    {{ scenario.description }}
+    
+    {% if scenario.setup %}
+    # Setup
+    {% for setup_step in scenario.setup %}
+    * {{ setup_step }}
+    {% endfor %}
+    {% endif %}
+    
+    {% for step in scenario.sequence %}
+    # Step {{ step.step }}: {{ step.name }}
+    {% if step.api_call.endpoint and not step.api_call.endpoint.startswith('http') %}
+    Given path '{{ step.api_call.endpoint }}'
+    {% endif %}
+    {% if step.api_call.headers %}
+    {% for header_key, header_value in step.api_call.headers.items() %}
+    And header {{ header_key }} = '{{ header_value }}'
+    {% endfor %}
+    {% endif %}
+    {% if step.api_call.query_params %}
+    {% for param_key, param_value in step.api_call.query_params.items() %}
+    And param {{ param_key }} = '{{ param_value }}'
+    {% endfor %}
+    {% endif %}
+    {% if step.api_call.body %}
+    And request {{ step.api_call.body | tojson }}
+    {% endif %}
+    When method {{ step.api_call.method }}
+    Then status {{ step.validations.status_code | default(200) }}
+    {% if step.validations.response_time_ms %}
+    And assert responseTime < {{ step.validations.response_time_ms.replace('<', '') }}
+    {% endif %}
+    {% if step.validations.response_body %}
+    {% if step.validations.response_body.required_fields %}
+    {% for field in step.validations.response_body.required_fields %}
+    And match response.{{ field }} == '#present'
+    {% endfor %}
+    {% endif %}
+    {% if step.validations.response_body.field_validations %}
+    {% for field, expected_value in step.validations.response_body.field_validations.items() %}
+    {% if expected_value is string and expected_value.startswith('match_pattern:') %}
+    And match response.{{ field }} == '#regex {{ expected_value.replace("match_pattern:", "") }}'
+    {% elif expected_value is string and expected_value.startswith('#') %}
+    And match response.{{ field }} == '{{ expected_value }}'
+    {% else %}
+    And match response.{{ field }} == {{ expected_value | tojson }}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    {% endif %}
+    {% if step.data_extraction %}
+    {% for var_name, json_path in step.data_extraction.items() %}
+    And def {{ var_name }} = response.{{ json_path.replace('response.', '') }}
+    {% endfor %}
+    {% endif %}
+    {% if step.wait_after %}
+    * def sleep = function(millis){ java.lang.Thread.sleep(millis) }
+    * call sleep {{ step.wait_after }}
+    {% endif %}
+    
+    {% endfor %}

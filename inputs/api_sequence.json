@@ -1,0 +1,164 @@
+{
+  "name": "User Management API Test Suite",
+  "description": "Comprehensive test suite for user management operations",
+  "base_config": {
+    "base_url": "https://api.example.com",
+    "timeout": 30000,
+    "auth": {
+      "type": "bearer",
+      "token": "{{auth_token}}"
+    },
+    "common_headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "User Registration and Login Flow",
+      "description": "Test complete user registration and authentication flow",
+      "sequence": [
+        {
+          "step": 1,
+          "name": "Register New User",
+          "description": "Create a new user account",
+          "api_call": {
+            "method": "POST",
+            "endpoint": "/users/register",
+            "headers": {
+              "X-Request-ID": "{{uuid}}"
+            },
+            "body": {
+              "username": "{{random_string}}",
+              "email": "{{email}}",
+              "password": "TestPassword123!",
+              "firstName": "{{random_string}}",
+              "lastName": "{{random_string}}"
+            }
+          },
+          "validations": {
+            "status_code": 201,
+            "response_time_ms": "<5000",
+            "response_body": {
+              "required_fields": ["userId", "username", "email", "createdAt"],
+              "field_validations": {
+                "userId": "match_pattern:^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "username": "#notnull",
+                "email": "match_pattern:^[^@]+@[^@]+\\.[^@]+$"
+              }
+            }
+          },
+          "data_extraction": {
+            "new_user_id": "response.userId",
+            "new_username": "response.username"
+          }
+        },
+        {
+          "step": 2,
+          "name": "User Login",
+          "description": "Authenticate the newly created user",
+          "api_call": {
+            "method": "POST",
+            "endpoint": "/auth/login",
+            "body": {
+              "username": "{{new_username}}",
+              "password": "TestPassword123!"
+            }
+          },
+          "validations": {
+            "status_code": 200,
+            "response_body": {
+              "required_fields": ["accessToken", "refreshToken", "expiresIn"],
+              "field_validations": {
+                "accessToken": "#notnull",
+                "expiresIn": ">0"
+              }
+            }
+          },
+          "data_extraction": {
+            "auth_token": "response.accessToken",
+            "refresh_token": "response.refreshToken"
+          }
+        },
+        {
+          "step": 3,
+          "name": "Get User Profile",
+          "description": "Retrieve user profile using authentication token",
+          "api_call": {
+            "method": "GET",
+            "endpoint": "/users/profile",
+            "headers": {
+              "Authorization": "Bearer {{auth_token}}"
+            }
+          },
+          "validations": {
+            "status_code": 200,
+            "response_body": {
+              "required_fields": ["userId", "username", "email", "firstName", "lastName"],
+              "field_validations": {
+                "userId": "{{new_user_id}}",
+                "username": "{{new_username}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Update Operations",
+      "description": "Test user profile update functionality",
+      "sequence": [
+        {
+          "step": 1,
+          "name": "Update User Profile",
+          "description": "Update user profile information",
+          "api_call": {
+            "method": "PUT",
+            "endpoint": "/users/profile",
+            "headers": {
+              "Authorization": "Bearer {{auth_token}}"
+            },
+            "body": {
+              "firstName": "UpdatedFirstName",
+              "lastName": "UpdatedLastName",
+              "phone": "+1234567890"
+            }
+          },
+          "validations": {
+            "status_code": 200,
+            "response_body": {
+              "required_fields": ["userId", "firstName", "lastName", "phone", "updatedAt"],
+              "field_validations": {
+                "firstName": "UpdatedFirstName",
+                "lastName": "UpdatedLastName",
+                "phone": "+1234567890"
+              }
+            }
+          }
+        },
+        {
+          "step": 2,
+          "name": "Verify Profile Update",
+          "description": "Verify that profile was updated correctly",
+          "api_call": {
+            "method": "GET",
+            "endpoint": "/users/profile",
+            "headers": {
+              "Authorization": "Bearer {{auth_token}}"
+            }
+          },
+          "validations": {
+            "status_code": 200,
+            "response_body": {
+              "field_validations": {
+                "firstName": "UpdatedFirstName",
+                "lastName": "UpdatedLastName",
+                "phone": "+1234567890"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
